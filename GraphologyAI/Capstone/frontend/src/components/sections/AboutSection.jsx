@@ -12,18 +12,13 @@ export default function AboutSection() {
   // Handle tombol "Mulai Analisis"
   const handleStart = () => {
     if (!user) {
-      router.push("/login");
+      router.push("/auth/login");
     } else {
-      router.push("/homeanalisis");
+      router.push("/user/homeanalisis");
     }
   };
 
-  const team = [
-    { name: "Rhena Tabella", role: "Rekayasa Perangkat Lunak", img: "/team/rhena.jpeg" },
-    { name: "Jovita Amanda", role: "Rekayasa Perangkat Lunak", img: "/team/jovita.jpeg" },
-    { name: "Putri Syabilah", role: "Sistem Cerdas", img: "/team/putri.jpeg" },
-    { name: "Aisyah Nurfadilah", role: "Data Processing", img: "/team/aisyah.jpeg" },
-  ];
+
 
   return (
     <section id="about" className="bg-white text-gray-800">
@@ -66,20 +61,7 @@ export default function AboutSection() {
         </div>
       </div>
 
-      {/* Team */}
-      <div className="bg-gray-100 py-16 text-center">
-        <h3 className="text-3xl font-bold mb-10">Tim Grapholyze</h3>
 
-        <div className="grid md:grid-cols-4 sm:grid-cols-2 gap-10 max-w-5xl mx-auto">
-          {team.map((person, i) => (
-            <div key={i} className="flex flex-col items-center text-center">
-              <Image src={person.img} alt={person.name} width={120} height={120} className="rounded-full object-cover shadow-md" />
-              <h4 className="text-lg font-semibold mt-4">{person.name}</h4>
-              <p className="text-gray-600 text-sm">{person.role}</p>
-            </div>
-          ))}
-        </div>
-      </div>
 
       {/* Teknologi Kami */}
       <div className="bg-white py-16 text-center">

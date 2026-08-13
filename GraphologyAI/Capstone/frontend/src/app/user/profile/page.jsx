@@ -5,6 +5,8 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { authApi } from "@/api";
+import LandingNavbar from "@/components/landing/LandingNavbar";
+import LandingFooter from "@/components/landing/LandingFooter";
 
 export default function ProfilePage() {
   const router = useRouter();
@@ -14,7 +16,6 @@ export default function ProfilePage() {
   // form state
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
-  const [phone, setPhone] = useState("");
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -32,7 +33,6 @@ export default function ProfilePage() {
       const data = await authApi.getProfile();
       setName(data.name || "");
       setEmail(data.email || "");
-      setPhone(data.phone || "");
     } catch (err) {
       console.error(err);
     } finally {
@@ -49,7 +49,7 @@ export default function ProfilePage() {
     e.preventDefault();
     setSaving(true);
     try {
-      await authApi.updateProfile({ name, phone });
+      await authApi.updateProfile({ name });
       alert("Profil berhasil disimpan.");
       // update user in context
       login({ ...user, name });
@@ -66,8 +66,10 @@ export default function ProfilePage() {
   const avatarSrc = user?.photo || "/profile.jpeg";
 
   return (
-    <div className="min-h-screen bg-[#FFF8F4] flex flex-col items-center pt-24 px-4 pb-12">
-      <div className="w-full max-w-4xl bg-white rounded-[1.5rem] shadow-sm border border-[#DBC9C4] p-8 md:p-12">
+    <div className="min-h-screen bg-[#FFF8F4] text-[#221A13] flex flex-col">
+      <LandingNavbar />
+      <main className="flex-1 pt-24 px-4 pb-12 flex justify-center items-center">
+        <div className="w-full max-w-4xl bg-white rounded-[1.5rem] shadow-sm border border-[#DBC9C4] p-8 md:p-12">
         <div className="flex flex-col md:flex-row gap-12 items-start">
           
           {/* Left panel (Avatar) */}
@@ -104,15 +106,7 @@ export default function ProfilePage() {
                 <p className="text-xs text-[#854C4A] mt-2 italic">* Email tidak dapat diubah untuk menjaga keamanan data.</p>
               </div>
 
-              <div>
-                <label className="block text-sm font-semibold text-[#524342] mb-2">Nomor Telepon</label>
-                <input 
-                  value={phone} 
-                  onChange={(e) => setPhone(e.target.value)} 
-                  className="w-full border border-[#DBC9C4] rounded-xl px-5 py-3.5 bg-white focus:outline-none focus:border-[#854C4A] focus:ring-1 focus:ring-[#854C4A] transition text-[#221A13]" 
-                  placeholder="Contoh: 08123456789" 
-                />
-              </div>
+
 
               <div className="pt-8 border-t border-[#DBC9C4] flex flex-wrap gap-4 mt-8">
                 <button 
@@ -133,7 +127,9 @@ export default function ProfilePage() {
             </form>
           </div>
         </div>
-      </div>
+        </div>
+      </main>
+      <LandingFooter />
     </div>
   );
 }

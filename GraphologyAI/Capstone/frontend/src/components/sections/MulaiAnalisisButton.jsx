@@ -9,7 +9,7 @@ export default function MulaiAnalisisButton() {
 
   const handleClick = () => {
     if (!user) {
-      router.push("/login");
+      router.push("/auth/login");
     } else {
       router.push("/user/homeanalisis"); // Updated to new analysis page
     }

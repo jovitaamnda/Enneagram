@@ -14,7 +14,7 @@ export default function Home() {
   useEffect(() => {
     if (!loading && user) {
       if (user.role === "admin") {
-        router.replace("/admin/admin");
+        router.replace("/admin");
       } else {
         router.replace("/user/dashboard");
       }

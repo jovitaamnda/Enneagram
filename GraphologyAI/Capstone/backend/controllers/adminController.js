@@ -1,5 +1,5 @@
 const User = require('../models/User');
-const TestResult = require('../models/TestResult');
+const Analysis = require('../models/Analysis');
 
 // @desc    Get dashboard stats
 // @route   GET /api/admin/stats
@@ -7,22 +7,28 @@ const TestResult = require('../models/TestResult');
 const getAdminStats = async (req, res) => {
     try {
         const totalUsers = await User.countDocuments({ role: 'user' });
-        const totalTests = await TestResult.countDocuments();
+        const totalTests = await Analysis.countDocuments();
 
-        // Enneagram Distribution (Aggregation)
-        const distribution = await TestResult.aggregate([
+        // Enneagram Distribution dari model Analysis
+        const distribution = await Analysis.aggregate([
             {
                 $group: {
-                    _id: "$results.personalityType",
+                    _id: "$predictedType",
                     count: { $sum: 1 }
                 }
             }
         ]);
 
+        const recentTests = await Analysis.find()
+            .sort({ createdAt: -1 })
+            .limit(100)
+            .select('confidence createdAt predictedType');
+
         res.json({
             totalUsers,
             totalTests,
-            distribution
+            distribution,
+            recentTests
         });
     } catch (error) {
         res.status(500).json({ message: error.message });
@@ -34,8 +40,32 @@ const getAdminStats = async (req, res) => {
 // @access  Private/Admin
 const getAllUsers = async (req, res) => {
     try {
-        const users = await User.find({ role: 'user' }).select('-password');
-        res.json(users);
+        const page = parseInt(req.query.page) || 1;
+        const limit = parseInt(req.query.limit) || 20;
+        const skip = (page - 1) * limit;
+
+        const users = await User.find({ role: 'user' })
+            .select('-password')
+            .sort({ createdAt: -1 })
+            .skip(skip)
+            .limit(limit);
+
+        const total = await User.countDocuments({ role: 'user' });
+
+        res.json({ users, total, page, totalPages: Math.ceil(total / limit) });
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+};
+
+// @desc    Delete a user
+// @route   DELETE /api/admin/users/:id
+// @access  Private/Admin
+const deleteUser = async (req, res) => {
+    try {
+        const user = await User.findByIdAndDelete(req.params.id);
+        if (!user) return res.status(404).json({ message: 'User tidak ditemukan' });
+        res.json({ message: 'User berhasil dihapus' });
     } catch (error) {
         res.status(500).json({ message: error.message });
     }
@@ -43,5 +73,6 @@ const getAllUsers = async (req, res) => {
 
 module.exports = {
     getAdminStats,
-    getAllUsers
+    getAllUsers,
+    deleteUser
 };

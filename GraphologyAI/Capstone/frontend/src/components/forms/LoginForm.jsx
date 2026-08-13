@@ -66,7 +66,7 @@ export default function LoginForm() {
           localStorage.setItem("userData", JSON.stringify(userDataToSave));
 
           if (userProfile.role === 'admin') {
-            router.push("/admin/admin");
+            router.push("/admin");
           } else {
             router.push("/user/dashboard");
           }

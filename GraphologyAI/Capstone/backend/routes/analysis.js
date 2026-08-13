@@ -10,6 +10,7 @@ router.get("/admin/stats", protect, admin, analysisController.getStatistics);
 // User routes
 router.post("/upload", protect, analysisController.uploadImage);
 router.post("/canvas", protect, analysisController.analyzeCanvas);
+router.put("/:analysisId/validation", protect, analysisController.saveValidationResult);
 router.get("/:analysisId", protect, analysisController.getAnalysis);
 router.get("/history/:userId", protect, analysisController.getUserHistory);
 router.delete("/:analysisId", protect, analysisController.deleteAnalysis);

@@ -8,10 +8,17 @@ dotenv.config();
 connectDB();
 
 const app = express();
+const allowedOrigins = (process.env.CORS_ORIGIN || 'http://localhost:3000,http://127.0.0.1:3000,http://localhost:3001,http://127.0.0.1:3001').split(',');
 
 // CORS Configuration - Allow frontend to communicate
 app.use(cors({
-    origin: 'http://localhost:3000',
+    origin: (origin, callback) => {
+        if (!origin || allowedOrigins.includes(origin)) {
+            callback(null, true);
+        } else {
+            callback(null, false);
+        }
+    },
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization']
@@ -34,7 +41,6 @@ app.use((req, res, next) => {
 
 app.use('/api/auth', require('./routes/authRoutes'));
 app.use('/api/analysis', require('./routes/analysis'));
-app.use('/api/tests', require('./routes/testRoutes'));
 app.use('/api/admin', require('./routes/adminRoutes'));
 
 // Make uploads folder static

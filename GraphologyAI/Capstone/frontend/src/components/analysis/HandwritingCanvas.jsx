@@ -184,6 +184,12 @@ export default function HandwritingCanvas({ onUploadComplete }) {
         )}
       </div>
 
+      <div className="mt-3 max-w-2xl mx-auto text-sm text-[#6E5B42]">
+        <p>
+          Catatan: Menulis langsung di layar dapat menghasilkan kualitas gambar yang lebih rendah dibandingkan foto/unggahan. Hasil analisis mungkin kurang jelas jika tulisan dibuat langsung pada layar.
+        </p>
+      </div>
+
       {/* TOOLBAR */}
       <div className="mt-6 w-full bg-[#FFF8F4] border border-[#DBC9C4] rounded-2xl p-4 flex items-center justify-between gap-4">
         <div className="flex items-center gap-2">

@@ -12,12 +12,7 @@ export default function AboutPage() {
     router.push("/user/homeanalisis");
   };
 
-  const team = [
-    { name: "Rhena Tabella", role: "Rekayasa Perangkat Lunak", img: "/team/rhena.jpeg" },
-    { name: "Jovita Amanda", role: "Rekayasa Perangkat Lunak", img: "/team/jovita.jpeg" },
-    { name: "Putri Syabilah", role: "Sistem Cerdas", img: "/team/putri.jpeg" },
-    { name: "Aisyah Nurfadilah", role: "Data Processing", img: "/team/aisyah.jpeg" },
-  ];
+
 
   return (
     <main className="relative min-h-screen pt-20">
@@ -66,34 +61,7 @@ export default function AboutPage() {
             </div>
           </div>
 
-          {/* Tim Grapholyze */}
-          <div className="mb-20 py-16 border-t border-gray-200">
-            <h2 className="text-4xl font-bold text-indigo-900 mb-12 text-center">Tim Grapholyze</h2>
-            <p className="text-center text-gray-600 mb-16 text-lg max-w-3xl mx-auto">
-              Tim profesional kami terdiri dari para ahli di bidang rekayasa perangkat lunak, sistem cerdas, dan data processing yang berdedikasi untuk menciptakan solusi terbaik.
-            </p>
 
-            <div className="grid md:grid-cols-4 sm:grid-cols-2 gap-10">
-              {team.map((person, i) => (
-                <div key={i} className="flex flex-col items-center text-center group">
-                  <div className="relative mb-4 overflow-hidden rounded-full shadow-lg w-32 h-32">
-                    <Image
-                      src={person.img}
-                      alt={person.name}
-                      width={128}
-                      height={128}
-                      className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
-                      onError={(e) => {
-                        e.target.src = "/profile.jpeg";
-                      }}
-                    />
-                  </div>
-                  <h4 className="text-xl font-semibold text-gray-800 mt-4">{person.name}</h4>
-                  <p className="text-indigo-600 font-medium">{person.role}</p>
-                </div>
-              ))}
-            </div>
-          </div>
 
           {/* Teknologi Kami */}
           <div className="py-16 border-t border-gray-200">

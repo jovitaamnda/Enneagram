@@ -18,207 +18,174 @@ export default function AnalysisResult({ analysis }) {
   // --- 1. NORMALISASI DATA ---
   const rawData = analysis.data ? analysis.data : analysis;
 
+  // Nama kepribadian (Bisa diambil dari mapping ini)
+  const personalityMap = {
+    "Tipe 1": "The Reformer",
+    "Tipe 2": "The Helper",
+    "Tipe 3": "The Achiever",
+    "Tipe 4": "The Individualist",
+    "Tipe 5": "The Investigator",
+    "Tipe 6": "The Loyalist",
+    "Tipe 7": "The Enthusiast",
+    "Tipe 8": "The Challenger",
+    "Tipe 9": "The Peacemaker"
+  };
+
+  const detectedType = rawData.predictedType || rawData.enneagramType || "Tipe Tidak Terdeteksi";
+  const detectedName = personalityMap[detectedType] || "Unknown Type";
+
   // Persiapan Data untuk Tampilan
   const displayData = {
-    enneagram: rawData.enneagramType || "Tipe Tidak Terdeteksi",
-    personality: rawData.personalityType || "Unknown Type",
-    description: rawData.description || "Deskripsi tidak tersedia.",
-
-    // Ambil Confidence (Bulatkan ke angka)
+    enneagram: detectedType,
+    personality: detectedName,
+    description: "Berdasarkan pola tekanan, tarikan garis, dan kemiringan tulisan tangan, analisismu menunjukkan kecenderungan yang selaras dengan profil Enneagram ini.",
     confidence: rawData.confidence ? Math.round(rawData.confidence) : 0,
-
-    // Ambil Features (Traits dari Backend)
-    features: rawData.traits || rawData.graphologyAnalysis || null,
-
-    // Gambar
+    graphology: rawData.graphologyAnalysis || null,
     image: rawData.imageUrl || rawData.canvasData,
-
-    // Rekomendasi
-    recommendations: Array.isArray(rawData.recommendations) ? rawData.recommendations : []
   };
 
-  const descriptionSections = parseDescriptionSections(displayData.description);
-  const mainSection = descriptionSections[0] || { title: null, content: 'Deskripsi tidak tersedia.' };
-  const detailSections = descriptionSections.slice(1);
   const hasError = rawData.status === 'failed' || rawData.errorMessage;
 
-  // --- 2. FUNGSI DOWNLOAD PDF (BACKEND) ---
-  const handleDownloadPDF = async () => {
-    try {
-      setIsExporting(true);
-      const analysisId = rawData._id || rawData.id;
-      if (!analysisId) throw new Error("Analysis ID not found");
-
-      const backendUrl = "http://localhost:8000";
-      const downloadUrl = `${backendUrl}/api/analysis/${analysisId}/pdf`;
-
-      window.open(downloadUrl, '_blank');
-
-      setTimeout(() => setIsExporting(false), 2000);
-
-    } catch (error) {
-      console.error("Error downloading PDF:", error);
-      alert("Gagal mendownload PDF. Pastikan server backend berjalan.");
-      setIsExporting(false);
-    }
-  };
-
-  // --- 3. FUNGSI DOWNLOAD TXT ---
-  const handleDownloadTxt = () => {
-    const f = displayData.features || {};
-
-    const recText = displayData.recommendations
-      .map((r, i) => `${i + 1}. ${r}`)
-      .join('\n');
-
-    const txtContent = `
-Graphology Analysis Result
-==========================
-Date: ${new Date().toLocaleDateString()}
-
-RESULT
-------
-Type: ${displayData.enneagram}
-Personality: ${displayData.personality}
-Confidence: ${displayData.confidence}%
-
-DESCRIPTION
------------
-${displayData.description}
-
-RECOMMENDATIONS
----------------
-${recText}
-
-GRAPHOLOGY FEATURES
--------------------
-1. Slant: ${f.slant?.val || '-'} 
-   Meaning: ${f.slant?.meaning || '-'}
-2. Size: ${f.size?.val || '-'}
-   Meaning: ${f.size?.meaning || '-'}
-3. Pressure: ${f.pressure?.val || '-'}
-   Meaning: ${f.pressure?.meaning || '-'}
-4. Baseline: ${f.baseline?.val || '-'}
-   Meaning: ${f.baseline?.meaning || '-'}
-    `.trim();
-
-    const element = document.createElement("a");
-    const file = new Blob([txtContent], { type: "text/plain" });
-    element.href = URL.createObjectURL(file);
-    element.download = `Analysis_${displayData.enneagram}.txt`;
-    document.body.appendChild(element);
-    element.click();
-    document.body.removeChild(element);
-  };
-
-  const cardSections = detailSections.length > 0 ? detailSections.slice(0, 3) : [];
+  // Siapkan cards dari Graphology Analysis
+  const cardSections = [];
+  if (displayData.graphology) {
+    const featureMap = {
+      size: "Ukuran Tulisan",
+      slant: "Kemiringan",
+      baseline: "Garis Dasar (Baseline)",
+      pressure: "Tekanan Pena"
+    };
+    
+    // Ambil maksimal 3 fitur untuk ditampilkan sebagai card
+    Object.keys(displayData.graphology).slice(0, 3).forEach(key => {
+      if (displayData.graphology[key]) {
+        cardSections.push({
+          title: featureMap[key] || key,
+          val: displayData.graphology[key].val,
+          content: displayData.graphology[key].meaning
+        });
+      }
+    });
+  }
 
   return (
-    <div className="min-h-screen bg-[#F7E9E4] animate-in fade-in duration-700 py-10">
-      <div className="max-w-6xl mx-auto px-6">
-        {hasError && (
-          <div className="rounded-3xl border border-[#E6C1B0] bg-[#FFF2EA] p-6 mb-8 text-sm" style={{ color: '#7B4E42' }}>
-            <p className="font-semibold mb-2">Hasil sementara ditampilkan karena AI service saat ini tidak dapat dijangkau.</p>
-            <p>Hasil akhir akan muncul kembali setelah backend AI pulih.</p>
+    <div className="w-full text-[#221A13] animate-in fade-in duration-500">
+      {hasError && (
+        <div className="rounded-2xl border border-orange-200 bg-orange-50 p-5 mb-8 text-sm text-orange-800">
+          <p className="font-semibold mb-1">Hasil sementara ditampilkan karena AI service saat ini tidak dapat dijangkau.</p>
+          <p>Hasil akhir akan muncul kembali setelah backend AI pulih.</p>
+        </div>
+      )}
+
+      {/* Main Results Info Header */}
+      <div className="grid gap-8 lg:grid-cols-[1.8fr_1fr] lg:items-center">
+        <div>
+          <p className="text-xs uppercase tracking-[0.25em] font-bold text-[#854C4A]">
+            Hasil Analisis Kepribadian
+          </p>
+          <h1 className="mt-3 text-4xl md:text-5.5xl font-bold font-serif text-[#221A13] leading-tight">
+            {displayData.enneagram} — {displayData.personality}
+          </h1>
+          <p className="mt-5 text-base md:text-lg leading-relaxed text-[#524342]">
+            {displayData.description}
+          </p>
+        </div>
+
+        {/* Thumbnail Image */}
+        <div className="overflow-hidden rounded-2xl border border-[#DBC9C4] bg-white p-2.5 shadow-sm max-w-sm lg:max-w-none justify-self-center lg:justify-self-end w-full">
+          {displayData.image ? (
+            <img
+              src={displayData.image.startsWith("http") ? displayData.image : `http://localhost:8000${displayData.image}`}
+              alt="Tulisan tangan user"
+              className="w-full h-48 lg:h-64 object-cover rounded-xl"
+            />
+          ) : (
+            <div className="flex h-48 lg:h-64 items-center justify-center rounded-xl bg-[#FFF8F4] p-6 text-center text-sm text-[#6E5B42]">
+              Gambar tulisan tangan tidak tersedia.
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Cards Sections */}
+      <div className="mt-12 grid gap-6 md:grid-cols-3">
+        {cardSections.length > 0 ? cardSections.map((section, index) => (
+          <motion.div
+            key={index}
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.45, delay: 0.1 * index }}
+            className="rounded-[1.5rem] border border-[#DBC9C4] bg-[#FFF8F4] p-6 md:p-8 shadow-sm flex flex-col justify-between"
+          >
+            <div>
+              {section.title && (
+                <p className="text-xs font-bold uppercase tracking-widest text-[#6E5B42] mb-1">
+                  {section.title}
+                </p>
+              )}
+              {section.val && (
+                <h3 className="text-xl font-bold text-[#854C4A] font-serif mb-4">
+                  {section.val}
+                </h3>
+              )}
+              <p className="text-sm leading-relaxed text-[#524342]">
+                {section.content}
+              </p>
+            </div>
+          </motion.div>
+        )) : (
+          <div className="col-span-3 text-center p-8 bg-[#FFF8F4] rounded-2xl text-[#6E5B42] border border-[#DBC9C4]">
+            Data fitur grafologi tidak tersedia.
           </div>
         )}
+      </div>
 
-        <div className="rounded-[40px] border border-[#ECD3C9] bg-[#FBECE6] p-8 shadow-sm sm:p-10">
-          <div className="rounded-[40px] bg-white p-8 shadow-sm sm:p-10">
-            <div className="grid gap-10 lg:grid-cols-[1.9fr_1fr] lg:items-start">
-              <div>
-                <p className="text-xs uppercase tracking-[0.35em] font-semibold text-[#A16461]">
-                  Hasil Analisis Kepribadian
-                </p>
-                <h1 className="mt-4 text-5xl md:text-6xl font-bold leading-tight" style={{ color: '#854C4A' }}>
-                  {displayData.enneagram} — {displayData.personality}
-                </h1>
-                <p className="mt-6 max-w-2xl text-base leading-relaxed text-[#524342]">
-                  {mainSection.content}
-                </p>
+      {/* Validation Banner Section */}
+      <div className="mt-12 rounded-[2rem] bg-[#854C4A] p-8 md:p-12 text-white shadow-lg">
+        <div className="grid gap-10 lg:grid-cols-[1.6fr_0.9fr] lg:items-center">
+          <div className="space-y-4">
+            <h2 className="text-3xl md:text-4xl font-bold font-serif text-white tracking-tight">Validasi Hasil Analisis</h2>
+            <p className="text-base leading-relaxed text-white/90">
+              Meskipun analisis grafologi memberikan insight mengenai pola kepribadianmu, kepribadian manusia memiliki banyak dimensi yang kompleks.
+            </p>
+            <p className="text-base leading-relaxed text-white/80">
+              Untuk mendapatkan hasil yang lebih mendalam dan akurat, lanjutkan dengan Kuesioner Enneagram 12 pertanyaan.
+            </p>
+            <button
+              onClick={() => {
+                const id = rawData._id || rawData.id;
+                if (id) {
+                  router.push(`/user/analysis/validation?analysisId=${id}`);
+                } else {
+                  const typeParam = rawData.predictedType || rawData.enneagramType || 'Tipe 5';
+                  router.push(`/user/analysis/validation?testType=${typeParam}`);
+                }
+              }}
+              className="inline-block mt-4 rounded-xl bg-white px-8 py-3.5 text-sm font-bold text-[#854C4A] shadow-md hover:bg-white/95 active:scale-95 transition-all duration-300"
+            >
+              Mulai Kuesioner Validasi
+            </button>
+          </div>
+
+          {/* Stepper Steps (Right Side) */}
+          <div className="rounded-2xl border border-white/10 bg-white/10 p-6 backdrop-blur-md">
+            <div className="space-y-3">
+              <div className="flex items-center gap-4 rounded-xl bg-white/20 p-4">
+                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-white text-[#854C4A] font-bold">
+                  1
+                </div>
+                <p className="text-sm font-semibold text-white">Analisis Grafologi Selesai</p>
               </div>
 
-              <div className="overflow-hidden rounded-[32px] border border-[#F0D8D3] bg-[#F9E2DA] p-5 shadow-sm">
-                {displayData.image ? (
-                  <img
-                    src={displayData.image}
-                    alt="Tulisan tangan user"
-                    className="h-full w-full rounded-[28px] object-cover"
-                  />
-                ) : (
-                  <div className="flex h-full min-h-[260px] items-center justify-center rounded-[28px] bg-[#FCE8E0] p-8 text-center text-sm text-[#7B4E42]">
-                    Gambar tulisan tangan tidak tersedia.
-                  </div>
-                )}
+              <div className="flex pl-8">
+                <div className="h-6 w-0.5 bg-white/30" />
               </div>
-            </div>
 
-            <div className="mt-12 grid gap-5 md:grid-cols-3">
-              {cardSections.map((section, index) => (
-                <motion.div
-                  key={index}
-                  initial={{ opacity: 0, y: 24 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.45, delay: 0.1 * index }}
-                  className="rounded-[28px] bg-[#F7E1D6] p-6 shadow-sm"
-                >
-                  {section.title && (
-                    <h3 className="text-xl font-semibold text-[#7F3F3A] mb-4">
-                      {section.title}
-                    </h3>
-                  )}
-                  <p className="text-sm leading-7 text-[#6A4A45]">
-                    {section.content}
-                  </p>
-                </motion.div>
-              ))}
-            </div>
-
-            <div className="mt-14 rounded-[32px] bg-[#7A4640] p-8 text-white shadow-lg sm:p-10">
-              <div className="grid gap-10 lg:grid-cols-[1.6fr_0.9fr] lg:items-start">
-                <div>
-                  <h2 className="text-4xl font-bold tracking-tight">Validasi Hasil Analisis</h2>
-                  <p className="mt-5 max-w-2xl text-base leading-8 text-white/85">
-                    Meskipun analisis grafologi memberikan insight mengenai pola kepribadianmu, kepribadian manusia memiliki banyak dimensi yang kompleks.
-                  </p>
-                  <p className="mt-4 max-w-2xl text-base leading-8 text-white/75">
-                    Untuk mendapatkan hasil yang lebih mendalam dan akurat, lanjutkan dengan Kuesioner Enneagram 12 pertanyaan.
-                  </p>
-                  <button
-                    onClick={() => {
-                      const id = rawData._id || rawData.id;
-                      if (id) {
-                         router.push(`/user/analysis/validation?analysisId=${id}`);
-                      } else {
-                         const typeParam = rawData.enneagramType || 'Tipe 3';
-                         router.push(`/user/analysis/validation?testType=${typeParam}`);
-                      }
-                    }}
-                    className="mt-8 rounded-2xl bg-white px-7 py-3 text-sm font-semibold text-[#7A4640] shadow-sm transition hover:opacity-90"
-                  >
-                    Mulai Kuesioner Validasi
-                  </button>
+              <div className="flex items-center gap-4 rounded-xl border border-white/30 p-4">
+                <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-white text-white font-bold">
+                  2
                 </div>
-
-                <div className="rounded-[28px] border border-white/15 bg-white/10 p-6 backdrop-blur-xl">
-                  <div className="relative rounded-[24px] border border-white/20 bg-white/10 p-4">
-                    <div className="space-y-4">
-                      <div className="flex items-center gap-4 rounded-3xl bg-white/15 p-4">
-                        <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white text-[#7A4640] font-bold">1</div>
-                        <p className="text-sm font-semibold text-white">Analisis Grafologi Selesai</p>
-                      </div>
-
-                      <div className="flex justify-center">
-                        <div className="h-12 w-px rounded-full bg-white/40" />
-                      </div>
-
-                      <div className="flex items-center gap-4 rounded-3xl bg-white/15 p-4">
-                        <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-white text-white">2</div>
-                        <p className="text-sm font-semibold text-white">Validasi Kuesioner</p>
-                      </div>
-                    </div>
-                  </div>
-                </div>
+                <p className="text-sm font-semibold text-white">Validasi Kuesioner</p>
               </div>
             </div>
           </div>
@@ -252,4 +219,3 @@ function parseDescriptionSections(text) {
       };
     });
 }
-
